@@ -101,15 +101,16 @@ jobs:
           set -euo pipefail
           V=$(grep -E '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '\r')
           echo "version=$V"
-          APK=$(find TMessagesProj_App/build/outputs/apk/afat -type f -name '*.apk' | head -1 || true)
-          if [ -z "$APK" ]; then
-            APK=$(find TMessagesProj_App/build/outputs -type f -name '*.apk' | head -1 || true)
-          fi
+          echo "--- candidate apks ---"
+          find . -path ./.git -prune -o -type f -name '*.apk' -print > /tmp/apks.txt 2>/dev/null || true
+          cat /tmp/apks.txt
+          APK=$(grep -v '/\.git/' /tmp/apks.txt | head -1 || true)
           if [ -z "$APK" ]; then
             echo "::error::no apk produced"
-            find TMessagesProj_App/build/outputs -maxdepth 4 -type d | head -30
+            find TMessagesProj_App/build -maxdepth 5 -type d 2>/dev/null | head -40
             exit 1
           fi
+          echo "picked: $APK"
           mkdir -p dist
           OUT="dist/Telegram-Android-${V}-${ABI}.apk"
           cp "$APK" "$OUT"
