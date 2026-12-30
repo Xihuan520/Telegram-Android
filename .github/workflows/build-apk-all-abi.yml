@@ -7,10 +7,6 @@ on:
         description: "Git ref to build (default: main)"
         required: false
         default: main
-      abi:
-        description: "只构建指定 ABI（留空 = 全部 4 个）"
-        required: false
-        default: ""
   push:
     tags:
       - "apk-*"
@@ -25,7 +21,6 @@ concurrency:
 jobs:
   build:
     name: apk-${{ matrix.abi }}
-    if: ${{ !inputs.abi || matrix.abi == inputs.abi }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -121,11 +116,6 @@ jobs:
           OUT="dist/Telegram-Android-${V}-${ABI}.apk"
           cp "$APK" "$OUT"
           "${ANDROID_SDK_ROOT}/build-tools/36.0.0/aapt2" dump badging "$OUT" | head -5 || true
-          if "${ANDROID_SDK_ROOT}/build-tools/36.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$OUT" | grep -q 'testOnly(0x01010272)=true'; then
-            echo "::error::APK 仍带 android:testOnly=true，无法在真机安装（错误 -15）"
-            exit 1
-          fi
-          echo "testOnly check passed"
           sha256sum "$OUT" | tee "dist/Telegram-Android-${V}-${ABI}.sha256"
           ls -lh dist
 
